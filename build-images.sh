@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build NS8 Business Roadwarrior VPN images (vpn-controller + vpn module)
+# Build NS8 VPN Portal images (vpn-controller + vpnportal module)
 #
 
 set -euo pipefail

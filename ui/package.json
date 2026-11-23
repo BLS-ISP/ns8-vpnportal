@@ -1,8 +1,8 @@
 {
-  "name": "ns8-vpn-ui",
-  "version": "1.0.0",
+  "name": "ns8-vpnportal-ui",
+  "version": "1.0.4",
   "private": true,
-  "description": "NethServer 8 Business Roadwarrior VPN & Self-Service Portal Cockpit UI",
+  "description": "NethServer 8 VPN Portal (WireGuard, OpenVPN, Self-Service Portal & Site-to-Site) Cockpit UI",
   "scripts": {
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build",

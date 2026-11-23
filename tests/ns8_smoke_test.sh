@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# End-to-End Live Smoke Test for ns8-vpn on NethServer 8 (Rocky Linux 9 / Debian 12)
+# End-to-End Live Smoke Test for ns8-vpnportal on NethServer 8 (Rocky Linux 9 / Debian 12)
 #
 # Run as root on a dedicated NS8 test node:
 #   bash tests/ns8_smoke_test.sh [--cleanup] [--skip-build] [--node 1] [--endpoint vpn.example.test]
@@ -19,6 +19,10 @@
 #
 
 set -euo pipefail
+
+# Ensure NS8 helper binaries (/usr/local/sbin, /usr/local/bin) are always in PATH
+# even when invoked via plain `su` instead of `su -` on Debian 12.
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:${PATH}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -313,4 +317,4 @@ else
     printf '      Run `remove-module --no-preserve %s` when finished (or pass --cleanup).\n' "${MODULE_ID}"
 fi
 
-printf '\nSUCCESS: All ns8-vpn smoke tests passed on %s!\n' "$(hostname -f 2>/dev/null || hostname)"
+printf '\nSUCCESS: All ns8-vpnportal smoke tests passed on %s!\n' "$(hostname -f 2>/dev/null || hostname)"
