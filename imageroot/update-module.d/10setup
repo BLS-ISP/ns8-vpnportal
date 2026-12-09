@@ -14,5 +14,12 @@ STATE_DIR="${AGENT_STATE_DIR:-/var/lib/nethserver/${MODULE_ID}/state}"
 mkdir -p "${STATE_DIR}/data" "${STATE_DIR}/secrets" "${STATE_DIR}/run" "${STATE_DIR}/backup"
 chmod 0700 "${STATE_DIR}/data" "${STATE_DIR}/secrets" "${STATE_DIR}/run" "${STATE_DIR}/backup"
 
+if [ -f "${STATE_DIR}/environment" ] && command -v podman >/dev/null 2>&1; then
+    image_ref="$(awk -F= '/^VPN_CONTROLLER_IMAGE=/{sub(/^[^=]*=/, ""); print; exit}' "${STATE_DIR}/environment")"
+    if [ -n "${image_ref}" ] && ! podman image exists "${image_ref}" >/dev/null 2>&1; then
+        podman pull "${image_ref}"
+    fi
+fi
+
 install -m 644 ../vpn-controller.service "/etc/systemd/system/${MODULE_ID}.service"
 systemctl daemon-reload

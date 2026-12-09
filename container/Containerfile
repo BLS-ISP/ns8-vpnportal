@@ -1,4 +1,27 @@
-FROM docker.io/library/python:3.12-slim-bookworm
+#
+# Stage 1: Install Python runtime dependencies into an isolated venv
+#
+FROM docker.io/library/python:3.12-alpine3.25 AS builder
+
+RUN apk update \
+    && apk upgrade --no-cache
+
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:${PATH}"
+
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --upgrade "pip>=26.2.0" \
+    && pip install --no-cache-dir -r /tmp/requirements.txt \
+    && rm -rf /opt/venv/lib/python*/site-packages/pip* \
+              /opt/venv/lib/python*/site-packages/setuptools* \
+              /opt/venv/lib/python*/site-packages/wheel* \
+              /opt/venv/bin/pip* \
+              /opt/venv/bin/wheel*
+
+#
+# Stage 2: Minimal, hardened runtime image (zero compilers, zero pip/ensurepip)
+#
+FROM docker.io/library/python:3.12-alpine3.25
 
 LABEL org.opencontainers.image.title="ns8-vpn-controller" \
       org.opencontainers.image.description="NethServer 8 Roadwarrior & Site-to-Site VPN Controller (WireGuard + OpenVPN + TOTP Portal + AD/LDAP Sync)" \
@@ -8,25 +31,30 @@ LABEL org.opencontainers.image.title="ns8-vpn-controller" \
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app \
+    PATH="/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
     STATE_DIR=/state \
     TCP_PORT=8080
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        wireguard-tools \
+RUN apk update \
+    && apk upgrade --no-cache \
+    && apk add --no-cache \
+        wireguard-tools-wg \
         openvpn \
         iproute2 \
         nftables \
-        iptables \
-        kmod \
-        sqlite3 \
-        procps \
+        procps-ng \
         ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /usr/local/lib/python3.12/ensurepip \
+              /usr/local/lib/python3.12/site-packages/pip* \
+              /usr/local/lib/python3.12/site-packages/wheel* \
+              /usr/local/lib/python3.12/site-packages/setuptools* \
+              /usr/local/bin/pip* \
+              /usr/local/bin/wheel* \
+              /var/cache/apk/*
+
+COPY --from=builder /opt/venv /opt/venv
 
 WORKDIR /app
-
-COPY requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY app /app/app
 COPY openvpn_auth.py /app/openvpn_auth.py

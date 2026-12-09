@@ -20,7 +20,7 @@ RUN npm run build || yarn build
 #
 # Stage 2: Normalize line endings & executable bits on imageroot
 #
-FROM docker.io/library/alpine:3.20 AS imageroot-builder
+FROM docker.io/library/alpine:3.25 AS imageroot-builder
 
 COPY imageroot /imageroot
 RUN find /imageroot -name "__pycache__" -type d -exec rm -rf {} + && \

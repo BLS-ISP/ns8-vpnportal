@@ -150,11 +150,11 @@ Connect to the NethServer 8 leader node as `root`.
 su -
 
 # Install VPN Portal on node 1
-add-module ghcr.io/bls-isp/vpnportal:1.0.5 1
+add-module ghcr.io/bls-isp/vpnportal:1.0.6 1
 
 # Update an existing instance (e.g. vpnportal1) to a new release
 api-cli run update-module --data '{
-  "module_url": "ghcr.io/bls-isp/vpnportal:1.0.5",
+  "module_url": "ghcr.io/bls-isp/vpnportal:1.0.6",
   "instances": ["vpnportal1"],
   "force": true
 }'
@@ -281,7 +281,7 @@ api-cli run module/vpnportal1/list-audit-logs --data '{"limit": 100}'
 ### Build Container Images Locally
 
 ```bash
-REPOBASE=ghcr.io/bls-isp IMAGETAG=1.0.5 ./build-images.sh
+REPOBASE=ghcr.io/bls-isp IMAGETAG=1.0.6 ./build-images.sh
 ```
 
 Produces both OCI images required by NS8:

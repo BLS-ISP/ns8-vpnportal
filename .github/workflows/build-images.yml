@@ -54,6 +54,117 @@ jobs:
           IMAGETAG: ${{ steps.meta.outputs.imagetag }}
         run: bash ./build-images.sh
 
+      - name: Verify hardened controller container runtime
+        env:
+          REPOBASE: ${{ steps.meta.outputs.repobase }}
+          IMAGETAG: ${{ steps.meta.outputs.imagetag }}
+        run: |
+          docker run --rm --entrypoint /bin/sh "${REPOBASE}/vpn-controller:${IMAGETAG}" -ceu '
+            wg --version
+            (openvpn --version || true) | head -n 3
+            ip -V | grep -q iproute2
+            nft --version
+            sysctl --version
+            if command -v pip >/dev/null 2>&1 || python3 -m pip --version >/dev/null 2>&1; then
+              echo "ERROR: pip must be stripped from runtime image" >&2
+              exit 1
+            fi
+            python3 - <<PY
+          import sqlite3, tempfile
+          from pathlib import Path
+          import fastapi, uvicorn, pydantic, cryptography, ldap3, segno, pyotp
+          from app.config import Settings
+          from app.db import Database
+          from app.firewall import build_nft_ruleset
+          from app.openvpn import render_openvpn_server_conf
+          from app.openvpn_pki import generate_openvpn_pki
+          from app.main import create_admin_app, create_portal_app
+
+          print("SQLite version:", sqlite3.sqlite_version)
+          with tempfile.TemporaryDirectory() as tmp:
+              state = Path(tmp)
+              settings = Settings.from_env({"MODULE_ID": "vpnportal1", "STATE_DIR": tmp, "TCP_PORT": "8080"})
+              db = Database(settings)
+              db.initialize()
+              pki = generate_openvpn_pki("vpnportal1")
+              conf = render_openvpn_server_conf(
+                  interface_name="tun-vpnportal1",
+                  ovpn_proto="tcp",
+                  ovpn_port=1194,
+                  ovpn_network="10.199.1.0/24",
+                  tunnel_mode="split",
+                  allowed_cidrs=["192.168.178.0/24"],
+                  dns_servers=["192.168.178.10"],
+                  dns_search_domain="ad.company.de",
+                  pki=pki,
+                  mgmt_sock_path=state / "mgmt.sock",
+                  status_log_path=state / "status.log",
+                  ipv6_dualstack=False,
+              )
+              assert "<tls-crypt>" in conf and "proto tcp-server" in conf
+              ruleset = build_nft_ruleset(
+                  module_id="vpnportal1",
+                  interface_name="wg-vpnportal1",
+                  wg_network="10.199.0.0/24",
+                  tunnel_mode="split",
+                  allowed_cidrs=["192.168.178.0/24"],
+                  dns_servers=["192.168.178.10"],
+                  nat_enabled=True,
+                  ovpn_enabled=True,
+                  ovpn_interface_name="tun-vpnportal1",
+                  ovpn_network="10.199.1.0/24",
+              )
+              assert "table inet ns8_vpn_vpnportal1" in ruleset
+              print("Runtime smoke check passed successfully.")
+          PY
+          '
+
+      - name: Trivy CVE security scan (controller image)
+        env:
+          REPOBASE: ${{ steps.meta.outputs.repobase }}
+          IMAGETAG: ${{ steps.meta.outputs.imagetag }}
+        run: |
+          img="${REPOBASE}/vpn-controller:${IMAGETAG}"
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image --quiet --format json "${img}" > trivy-report.json
+
+          python3 - <<'PY'
+          import json, os
+
+          with open("trivy-report.json", encoding="utf-8") as fh:
+              data = json.load(fh)
+
+          counts = {"CRITICAL": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0, "FIXABLE_TOTAL": 0, "FIXABLE_CRIT_HIGH": 0}
+          findings = []
+          for res in data.get("Results") or []:
+              for v in res.get("Vulnerabilities") or []:
+                  sev = v.get("Severity", "UNKNOWN")
+                  fix = v.get("FixedVersion") or ""
+                  if sev in counts:
+                      counts[sev] += 1
+                  if fix:
+                      counts["FIXABLE_TOTAL"] += 1
+                      if sev in ("CRITICAL", "HIGH"):
+                          counts["FIXABLE_CRIT_HIGH"] += 1
+                  if sev in ("CRITICAL", "HIGH") or fix:
+                      findings.append((sev, v.get("VulnerabilityID"), v.get("PkgName"), v.get("InstalledVersion"), fix or "unfixed"))
+
+          print("TRIVY SUMMARY:", json.dumps(counts))
+          for row in findings:
+              print("  FINDING:", row)
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as sf:
+                  sf.write("### Trivy Security Scan (`vpn-controller`)\n\n")
+                  sf.write(f"- **CRITICAL:** `{counts['CRITICAL']}` | **HIGH:** `{counts['HIGH']}` | **MEDIUM:** `{counts['MEDIUM']}` | **LOW:** `{counts['LOW']}`\n")
+                  sf.write(f"- **Fixable total:** `{counts['FIXABLE_TOTAL']}` | **Fixable CRITICAL/HIGH:** `{counts['FIXABLE_CRIT_HIGH']}`\n")
+
+          if counts["FIXABLE_CRIT_HIGH"] > 0:
+              raise SystemExit(f"Trivy gate failed: {counts['FIXABLE_CRIT_HIGH']} fixable CRITICAL/HIGH CVEs found")
+          PY
+
       - name: Log in to GitHub Container Registry
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3

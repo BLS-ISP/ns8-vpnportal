@@ -4,6 +4,16 @@ All notable changes to **VPN Portal (`ns8-vpnportal`)** are documented in this f
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.6] - 2026-12-09
+
+### Security
+- **Controller Base Image Migration (`python:3.12-alpine3.25`) & Multi-Stage Hardening:** Migrated `container/Containerfile` from `python:3.12-slim-bookworm` (Debian 12) to a minimal two-stage `python:3.12-alpine3.25` build with `apk upgrade --no-cache`, eliminating all Debian 12 Bookworm OS CVEs (including unfixable CRITICAL `CVE-2023-45853` in `zlib1g` and `CVE-2025-7458` in `libsqlite3-0`/`sqlite3`, plus 57 fixable Debian/pip CVEs).
+- **Zero Packaging Tooling in Runtime Container:** Installed Python dependencies in an isolated builder virtualenv using `pip>=26.2.0` and stripped `pip`, `ensurepip`, `setuptools`, and `wheel` completely from the final runtime image, while removing unused OS packages (`sqlite3` CLI, `iptables`, `kmod`).
+- **Automated CI Trivy Security Gate & Runtime Smoke Test:** Added in-container runtime verification (`wg`, `openvpn`, `iproute2`, `nftables`, `sysctl`, SQLite DB init, OpenVPN config rendering, `nft` ruleset generation, absence of `pip`) and an automated Trivy CVE scan gate (failing on any fixable `CRITICAL` or `HIGH` vulnerability) to `.github/workflows/build-images.yml`.
+
+### Changed
+- **Dependency & Builder Updates:** Updated minimum Python dependency floors in `container/requirements.txt` (`fastapi>=0.115.0`, `uvicorn>=0.34.0`, `pydantic>=2.10.0`, `cryptography>=44.0.0`), updated root `Containerfile` Stage 2 builder to `alpine:3.25`, and added a defensive `podman image exists` / `podman pull` safeguard in `imageroot/update-module.d/10setup` prior to systemd unit restart with `--pull=missing`.
+
 ## [1.0.5] - 2026-12-09
 
 ### Added
