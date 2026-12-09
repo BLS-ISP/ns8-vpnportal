@@ -17,7 +17,11 @@
             label="Menu"
             @click="isMobileSideMenuShown = !isMobileSideMenuShown"
           />
-          <Vpn20 />
+          <img
+            :src="moduleDefaultLogo"
+            :alt="appName"
+            class="instance-header-logo"
+          />
           <span class="instance-badge">
             {{ instanceLabel || instanceName || appName }}
           </span>
@@ -66,7 +70,7 @@ import {
   UtilService,
 } from "@nethserver/ns8-ui-lib";
 import Menu20 from "@carbon/icons-vue/es/menu/20";
-import Vpn20 from "@carbon/icons-vue/es/VPN/20";
+import moduleDefaultLogo from "@/assets/module_default_logo.png";
 import AppSideMenu from "./components/AppSideMenu.vue";
 import AppMobileSideMenu from "./components/AppMobileSideMenu.vue";
 import { loadLanguageAsync } from "./i18n";
@@ -77,13 +81,13 @@ export default {
   components: {
     AppSideMenu,
     AppMobileSideMenu,
-    Vpn20,
   },
   mixins: [QueryParamService, TaskService, UtilService],
   data() {
     return {
       isMobileSideMenuShown: false,
       Menu20,
+      moduleDefaultLogo,
     };
   },
   computed: {
@@ -96,6 +100,9 @@ export default {
     const core = getParentCore();
     if (core) {
       this.setCoreInStore(core);
+      if (core.$root) {
+        core.$root.$emit("configureKeyboardShortcuts", window);
+      }
     }
 
     // Listen to custom route change events dispatched by QueryParamService
@@ -229,4 +236,12 @@ export default {
 
 <style lang="scss">
 @import "./styles/core";
+
+.instance-header-logo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
 </style>

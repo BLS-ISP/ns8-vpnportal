@@ -5,6 +5,12 @@ module.exports = defineConfig({
   publicPath: "./",
   productionSourceMap: false,
   configureWebpack: {
+    optimization: {
+      splitChunks: {
+        minSize: 10000,
+        maxSize: 250000,
+      },
+    },
     performance: {
       hints: false,
     },
@@ -27,6 +33,11 @@ module.exports = defineConfig({
     },
   },
   chainWebpack: (config) => {
-    config.optimization.delete("splitChunks");
+    config.module
+      .rule("images")
+      .set("type", "asset/resource")
+      .set("generator", {
+        filename: "img/[name].[hash:8][ext]",
+      });
   },
 });

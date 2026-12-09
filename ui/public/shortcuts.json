@@ -1,32 +1,146 @@
 [
   {
-    "path": "/status",
-    "i18nKey": "status.title",
-    "keywords": ["status", "vpn", "wireguard", "openvpn", "portal", "overview", "uebersicht"]
+    "path": "?page=status",
+    "name": {
+      "en": "VPN Status",
+      "de": "VPN-Status",
+      "it": "Stato VPN",
+      "fr": "Statut VPN",
+      "es": "Estado VPN"
+    },
+    "description": {
+      "en": "Live WireGuard and OpenVPN status, active tunnels, AD/LDAP sync, and backup overview",
+      "de": "Live-Status für WireGuard und OpenVPN, aktive Tunnel, AD/LDAP-Synchronisation und Backup-Übersicht",
+      "it": "Stato in tempo reale di WireGuard e OpenVPN, tunnel attivi, sincronizzazione AD/LDAP e backup",
+      "fr": "État en direct de WireGuard et OpenVPN, tunnels actifs, synchronisation AD/LDAP et sauvegardes",
+      "es": "Estado en vivo de WireGuard y OpenVPN, túneles activos, sincronización AD/LDAP y copias de seguridad"
+    },
+    "tags": {
+      "en": ["status", "vpn", "wireguard", "openvpn", "portal", "overview", "services", "backup"],
+      "de": ["status", "vpn", "wireguard", "openvpn", "portal", "uebersicht", "dienste", "backup"],
+      "it": ["stato", "vpn", "wireguard", "openvpn", "portale", "panoramica", "servizi", "backup"],
+      "fr": ["statut", "vpn", "wireguard", "openvpn", "portail", "apercu", "services", "sauvegarde"],
+      "es": ["estado", "vpn", "wireguard", "openvpn", "portal", "resumen", "servicios", "respaldo"]
+    }
   },
   {
-    "path": "/peers",
-    "i18nKey": "peers.title",
-    "keywords": ["peers", "users", "devices", "qrcode", "totp", "2fa", "ovpn", "static-ip", "benutzer", "geraete"]
+    "path": "?page=peers",
+    "name": {
+      "en": "VPN Users & Devices",
+      "de": "VPN-Benutzer & Geräte",
+      "it": "Utenti e dispositivi VPN",
+      "fr": "Utilisateurs et appareils VPN",
+      "es": "Usuarios y dispositivos VPN"
+    },
+    "description": {
+      "en": "Manage WireGuard roadwarrior devices, QR codes, static VPN IPs, OpenVPN profiles, and TOTP 2FA",
+      "de": "WireGuard-Endgeräte, QR-Codes, feste VPN-IPs, OpenVPN-Profile und TOTP-2FA verwalten",
+      "it": "Gestisci dispositivi WireGuard, codici QR, IP VPN statici, profili OpenVPN e 2FA TOTP",
+      "fr": "Gérer les appareils WireGuard, codes QR, IP VPN statiques, profils OpenVPN et 2FA TOTP",
+      "es": "Administrar dispositivos WireGuard, códigos QR, IP VPN estáticas, perfiles OpenVPN y 2FA TOTP"
+    },
+    "tags": {
+      "en": ["peers", "users", "devices", "wireguard", "openvpn", "qrcode", "totp", "2fa", "static-ip"],
+      "de": ["peers", "benutzer", "geraete", "wireguard", "openvpn", "qrcode", "totp", "2fa", "feste-ip"],
+      "it": ["peer", "utenti", "dispositivi", "wireguard", "openvpn", "qrcode", "totp", "2fa", "ip-statico"],
+      "fr": ["pairs", "utilisateurs", "appareils", "wireguard", "openvpn", "qrcode", "totp", "2fa", "ip-statique"],
+      "es": ["pares", "usuarios", "dispositivos", "wireguard", "openvpn", "qrcode", "totp", "2fa", "ip-estatica"]
+    }
   },
   {
-    "path": "/s2s",
-    "i18nKey": "s2s.title",
-    "keywords": ["site-to-site", "s2s", "branch", "fritzbox", "standort", "kopplung", "tunnel"]
+    "path": "?page=s2s",
+    "name": {
+      "en": "Site-to-Site VPN",
+      "de": "Standort-Kopplung (Site-to-Site)",
+      "it": "VPN Site-to-Site",
+      "fr": "VPN Site-to-Site",
+      "es": "VPN Site-to-Site"
+    },
+    "description": {
+      "en": "Configure WireGuard branch office and FritzBox LAN-to-LAN site-to-site VPN tunnels",
+      "de": "WireGuard-Außenstellen- und FritzBox-LAN-LAN-Standortkopplungen konfigurieren",
+      "it": "Configura tunnel VPN Site-to-Site WireGuard per filiali, router e FritzBox LAN-to-LAN",
+      "fr": "Configurer des tunnels VPN Site-to-Site WireGuard pour succursales, routeurs et FritzBox",
+      "es": "Configurar túneles VPN Site-to-Site WireGuard para sucursales, enrutadores y FritzBox"
+    },
+    "tags": {
+      "en": ["site-to-site", "s2s", "branch", "fritzbox", "router", "tunnel", "lan", "wireguard"],
+      "de": ["site-to-site", "s2s", "standort", "filiale", "kopplung", "fritzbox", "tunnel", "wireguard"],
+      "it": ["site-to-site", "s2s", "filiale", "sede", "fritzbox", "router", "tunnel", "wireguard"],
+      "fr": ["site-to-site", "s2s", "succursale", "agence", "fritzbox", "routeur", "tunnel", "wireguard"],
+      "es": ["site-to-site", "s2s", "sucursal", "sede", "fritzbox", "enrutador", "tunel", "wireguard"]
+    }
   },
   {
-    "path": "/audit-log",
-    "i18nKey": "audit.title",
-    "keywords": ["audit", "logs", "security", "events", "compliance", "dsgvo", "csv", "protokoll", "sicherheit"]
+    "path": "?page=audit-log",
+    "name": {
+      "en": "VPN Audit Log",
+      "de": "VPN-Audit-Protokoll",
+      "it": "Registro di audit VPN",
+      "fr": "Journal d'audit VPN",
+      "es": "Registro de auditoría VPN"
+    },
+    "description": {
+      "en": "Inspect security, authentication, 2FA, AD/LDAP sync, and configuration events with CSV export",
+      "de": "Sicherheits-, Anmelde-, 2FA-, AD/LDAP-Sync- und Konfigurationsereignisse prüfen und als CSV exportieren",
+      "it": "Esamina eventi di sicurezza, autenticazione, 2FA, sincronizzazione AD/LDAP e configurazione con esportazione CSV",
+      "fr": "Consulter les événements de sécurité, d'authentification, 2FA, AD/LDAP et de configuration avec export CSV",
+      "es": "Consultar eventos de seguridad, autenticación, 2FA, sincronización AD/LDAP y configuración con exportación CSV"
+    },
+    "tags": {
+      "en": ["audit", "logs", "security", "events", "compliance", "gdpr", "csv", "authentication"],
+      "de": ["audit", "protokoll", "sicherheit", "ereignisse", "compliance", "dsgvo", "csv", "anmeldung"],
+      "it": ["audit", "log", "registro", "sicurezza", "eventi", "conformita", "gdpr", "csv"],
+      "fr": ["audit", "journal", "securite", "evenements", "conformite", "rgpd", "csv", "authentification"],
+      "es": ["auditoria", "registro", "seguridad", "eventos", "cumplimiento", "rgpd", "csv", "autenticacion"]
+    }
   },
   {
-    "path": "/settings",
-    "i18nKey": "settings.title",
-    "keywords": ["settings", "configuration", "ldap", "ad", "portal", "openvpn", "split-tunnel", "dns", "einstellungen"]
+    "path": "?page=settings",
+    "name": {
+      "en": "VPN Settings",
+      "de": "VPN-Einstellungen",
+      "it": "Impostazioni VPN",
+      "fr": "Paramètres VPN",
+      "es": "Configuración VPN"
+    },
+    "description": {
+      "en": "Configure NS8 AD/LDAP domain coupling, public endpoint, split-tunnel routing, Self-Service Portal, and OpenVPN",
+      "de": "NS8 AD/LDAP-Anbindung, öffentlichen Endpoint, Split-Tunnel-Routing, Self-Service-Portal und OpenVPN konfigurieren",
+      "it": "Configura dominio NS8 AD/LDAP, endpoint pubblico, routing split-tunnel, portale Self-Service e OpenVPN",
+      "fr": "Configurer le domaine NS8 AD/LDAP, le point de terminaison public, le split-tunnel, le portail libre-service et OpenVPN",
+      "es": "Configurar dominio NS8 AD/LDAP, punto de conexión público, enrutamiento split-tunnel, portal de autoservicio y OpenVPN"
+    },
+    "tags": {
+      "en": ["settings", "configuration", "ldap", "ad", "portal", "openvpn", "split-tunnel", "dns", "endpoint"],
+      "de": ["einstellungen", "konfiguration", "ldap", "ad", "portal", "openvpn", "split-tunnel", "dns", "endpoint"],
+      "it": ["impostazioni", "configurazione", "ldap", "ad", "portale", "openvpn", "split-tunnel", "dns", "endpoint"],
+      "fr": ["parametres", "configuration", "ldap", "ad", "portail", "openvpn", "split-tunnel", "dns", "endpoint"],
+      "es": ["configuracion", "ajustes", "ldap", "ad", "portal", "openvpn", "split-tunnel", "dns", "endpoint"]
+    }
   },
   {
-    "path": "/about",
-    "i18nKey": "about.title",
-    "keywords": ["about", "info", "version"]
+    "path": "?page=about",
+    "name": {
+      "en": "About VPN Portal",
+      "de": "Über VPN Portal",
+      "it": "Informazioni su VPN Portal",
+      "fr": "À propos de VPN Portal",
+      "es": "Acerca de VPN Portal"
+    },
+    "description": {
+      "en": "Module metadata, architecture highlights, documentation, source repository, and issue tracker links",
+      "de": "Modul-Metadaten, Architekturmerkmale, Dokumentation, Quellcode-Repository und Fehler-Tracker",
+      "it": "Metadati del modulo, caratteristiche architetturali, documentazione, codice sorgente e segnalazione problemi",
+      "fr": "Métadonnées du module, points forts de l'architecture, documentation, code source et suivi des anomalies",
+      "es": "Metadatos del módulo, aspectos destacados de la arquitectura, documentación, código fuente y reporte de incidencias"
+    },
+    "tags": {
+      "en": ["about", "info", "version", "documentation", "metadata", "vpn"],
+      "de": ["info", "ueber", "version", "dokumentation", "metadaten", "vpn"],
+      "it": ["informazioni", "info", "versione", "documentazione", "metadati", "vpn"],
+      "fr": ["a-propos", "info", "version", "documentation", "metadonnees", "vpn"],
+      "es": ["acerca", "info", "version", "documentacion", "metadatos", "vpn"]
+    }
   }
 ]

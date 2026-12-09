@@ -3,9 +3,15 @@
   "upstream_name": "WireGuard & OpenVPN",
   "description": {
     "en": "Business Roadwarrior & Site-to-Site VPN (WireGuard & IPv4/IPv6 DS-Lite OpenVPN TCP Fallback) with NS8 Active Directory / OpenLDAP user lifecycle sync, TOTP 2FA Self-Service Portal, and compliance Audit Logging",
-    "de": "Business-Einwahl- & Standort-VPN (WireGuard & IPv4/IPv6 DS-Lite OpenVPN-TCP-Fallback) mit NS8 Active Directory- / OpenLDAP-Synchronisation, TOTP-2FA Self-Service-Portal und Compliance-Audit-Protokoll"
+    "de": "Business-Einwahl- & Standort-VPN (WireGuard & IPv4/IPv6 DS-Lite OpenVPN-TCP-Fallback) mit NS8 Active Directory- / OpenLDAP-Synchronisation, TOTP-2FA Self-Service-Portal und Compliance-Audit-Protokoll",
+    "it": "VPN aziendale Roadwarrior e Site-to-Site (WireGuard e fallback TCP OpenVPN IPv4/IPv6 DS-Lite) con sincronizzazione utenti NS8 Active Directory / OpenLDAP, portale Self-Service con 2FA TOTP e registro di audit di conformità",
+    "fr": "VPN d'entreprise Roadwarrior et Site-to-Site (WireGuard et secours TCP OpenVPN IPv4/IPv6 DS-Lite) avec synchronisation des utilisateurs NS8 Active Directory / OpenLDAP, portail en libre-service 2FA TOTP et journal d'audit de conformité",
+    "es": "VPN empresarial Roadwarrior y Site-to-Site (WireGuard y respaldo TCP OpenVPN IPv4/IPv6 DS-Lite) con sincronización de usuarios NS8 Active Directory / OpenLDAP, portal de autoservicio 2FA TOTP y registro de auditoría de cumplimiento"
   },
-  "categories": ["security", "network"],
+  "categories": [
+    "security",
+    "system_administration"
+  ],
   "authors": [
     {
       "name": "BLS-ISP",

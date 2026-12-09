@@ -19,6 +19,7 @@
 
 - [Why VPN Portal?](#why-vpn-portal)
 - [Key Features](#key-features)
+- [Screenshots](#screenshots)
 - [Architecture Overview](#architecture-overview)
 - [Installation & Updates](#installation--updates)
   - [Option A: NS8 Software Center (Recommended)](#option-a-ns8-software-center-recommended)
@@ -73,6 +74,16 @@ Small and medium-sized organizations frequently run NethServer 8 behind standard
 - **External Router Port Remapping (`ovpn_public_port`):** Run OpenVPN locally on `1194/tcp` (coexisting cleanly with `ns8-traefik` on `443/tcp`) while exporting `.ovpn` client files targeting external WAN port `443/tcp` forwarded on an upstream router.
 - **WireGuard Site-to-Site Tunnels:** Couple branch office gateways (FRITZ!Box FRITZ!OS 7.50+ WireGuard LAN-LAN, OPNsense, Linux routers) with automatic kernel route management and ready-to-import router `.conf` files.
 - **Compliance Audit Log:** Tamper-evident, bounded (`10,000` entries) SQLite audit log in NS8 Cockpit with category filters (`Security & Auth`, `Devices & 2FA`, `AD/LDAP Sync`, `Config & Site-to-Site`) and RFC-4180 UTF-8 CSV export.
+
+---
+
+## Screenshots
+
+| Cockpit — Status Overview | Cockpit — Users & Devices |
+|---|---|
+| ![Cockpit Status Overview](docs/screenshots/screen1.png)<br>*Live KPI counters, WireGuard & OpenVPN Dual-Stack status, Self-Service Portal badge, and AD/LDAP sync* | ![Cockpit Users and Devices](docs/screenshots/screen2.png)<br>*AD-synced users, WireGuard devices, static admin IP (`10.199.0.10`), TOTP 2FA status, and QR/config actions* |
+| **Cockpit — Settings** | **End-User Self-Service Portal** |
+| ![Cockpit Settings](docs/screenshots/screen3.png)<br>*NS8 AD/LDAP domain & group binding, public WireGuard endpoint, and automatic router port-forwarding hints* | ![End-User Self-Service Portal](docs/screenshots/screen4.png)<br>*Employee dashboard with mandatory TOTP 2FA, WireGuard QR/config profiles, OpenVPN `.ovpn` fallback download, and OS setup guides* |
 
 ---
 
@@ -139,11 +150,11 @@ Connect to the NethServer 8 leader node as `root`.
 su -
 
 # Install VPN Portal on node 1
-add-module ghcr.io/bls-isp/vpnportal:1.0.4 1
+add-module ghcr.io/bls-isp/vpnportal:1.0.5 1
 
 # Update an existing instance (e.g. vpnportal1) to a new release
 api-cli run update-module --data '{
-  "module_url": "ghcr.io/bls-isp/vpnportal:1.0.4",
+  "module_url": "ghcr.io/bls-isp/vpnportal:1.0.5",
   "instances": ["vpnportal1"],
   "force": true
 }'
@@ -270,7 +281,7 @@ api-cli run module/vpnportal1/list-audit-logs --data '{"limit": 100}'
 ### Build Container Images Locally
 
 ```bash
-REPOBASE=ghcr.io/bls-isp IMAGETAG=1.0.4 ./build-images.sh
+REPOBASE=ghcr.io/bls-isp IMAGETAG=1.0.5 ./build-images.sh
 ```
 
 Produces both OCI images required by NS8:

@@ -4,6 +4,20 @@ All notable changes to **VPN Portal (`ns8-vpnportal`)** are documented in this f
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.5] - 2026-12-09
+
+### Added
+- **Transparent App Icon & Branding Assets:** Added a transparent `256x256` RGBA app icon (`ui/public/logo.png` and `ui/src/assets/module_default_logo.png`), a multi-size `ui/public/favicon.ico`, and sidebar/header logo branding across the Cockpit Admin UI and Self-Service Portal.
+- **Automated GitHub Releases & SemVer Tag Publishing:** Updated `.github/workflows/build-images.yml` (and `.github/workflows/test.yml`) to trigger on both pure SemVer tags (`X.Y.Z`, `X.Y.Z-*`) and legacy `v*` tags, automatically creating a GitHub Release with extracted changelog notes (falling back to `--generate-notes`) so `NethServer/ns8-apps` receives an accurate `released_at` timestamp.
+- **Dependabot Automation & NS8 Catalog Guardrails:** Added weekly `.github/dependabot.yml` updates covering `github-actions`, `npm` (`/ui`), `pip` (`/container`), and `docker` (`/` and `/container`), plus `[NS8-CATALOG-1]`–`[NS8-CATALOG-4]` checks in `tests/verify_ns8_rules.py`.
+
+### Changed
+- **`NethServer/ns8-apps` 9/9 Catalog Compliance:** Replaced the invalid `network` category in `ui/public/metadata.json` with the official NS8 `system_administration` category, expanded catalog descriptions to multilingual `en`, `de`, `it`, `fr`, and `es`, and replaced the truncated `LICENSE` with the full verbatim 674-line GNU GPL v3.0 text so GitHub SPDX detection reports `GPL-3.0`.
+- **Webpack 5 Asset & Chunk Optimization:** Configured Webpack 5 `asset/resource` in `ui/vue.config.js` to guarantee `/ui/img/*logo*png` is always emitted as a standalone file (preventing base64 inlining) and restored Webpack chunk splitting for leaner UI bundles.
+
+### Fixed
+- **NS8 Global Search (`CTRL+SHIFT+F`) Integration:** Migrated `ui/public/shortcuts.json` from legacy `i18nKey`/`keywords` keys and leading-slash paths to the official NS8 Global Search schema (`name`, `description`, `tags` per locale with relative `path`), and enabled parent keyboard shortcut forwarding via `configureKeyboardShortcuts`.
+
 ## [1.0.4] - 2026-11-20
 
 ### Fixed

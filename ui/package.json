@@ -1,6 +1,6 @@
 {
   "name": "ns8-vpnportal-ui",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "private": true,
   "description": "NethServer 8 VPN Portal (WireGuard, OpenVPN, Self-Service Portal & Site-to-Site) Cockpit UI",
   "scripts": {

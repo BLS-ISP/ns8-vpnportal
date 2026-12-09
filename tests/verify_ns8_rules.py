@@ -6,11 +6,29 @@ from __future__ import annotations
 import ast
 import json
 import re
+import struct
 import sys
+import zlib
 from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+STANDARD_CATEGORIES = {
+    "core",
+    "development",
+    "collaboration",
+    "system_administration",
+    "office",
+    "documentation",
+    "database",
+    "storage",
+    "monitoring",
+    "web",
+    "communication",
+    "security",
+    "multimedia",
+}
 
 REQUIRED_NS8_I18N_KEYS = {
     "action.list-installed-modules",
@@ -261,6 +279,8 @@ def check_lf_line_endings(errors: list[str]) -> None:
         REPO_ROOT / ".gitattributes",
         REPO_ROOT / ".gitignore",
         REPO_ROOT / "README.md",
+        REPO_ROOT / "LICENSE",
+        REPO_ROOT / "CHANGELOG.md",
     ):
         if extra.is_file():
             targets.append(extra)
@@ -352,6 +372,295 @@ def check_no_reserved_vpn_image_id(errors: list[str]) -> None:
             )
 
 
+def _paeth_predictor(a: int, b: int, c: int) -> int:
+    p = a + b - c
+    pa = abs(p - a)
+    pb = abs(p - b)
+    pc = abs(p - c)
+    if pa <= pb and pa <= pc:
+        return a
+    if pb <= pc:
+        return b
+    return c
+
+
+def _inspect_png_rgba(png_path: Path) -> tuple[int, int, int, int, bool | None]:
+    """Parse PNG IHDR and detect alpha transparency using Python stdlib only."""
+    data = png_path.read_bytes()
+    if len(data) < 33 or data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("missing PNG signature")
+    ihdr_len, ihdr_type = struct.unpack(">I4s", data[8:16])
+    if ihdr_type != b"IHDR" or ihdr_len != 13:
+        raise ValueError("missing or malformed IHDR chunk")
+
+    width, height, bit_depth, color_type = struct.unpack(">IIBB", data[16:26])
+    interlace = data[28]
+
+    if color_type != 6:
+        return width, height, bit_depth, color_type, None
+
+    idat_chunks: list[bytes] = []
+    offset = 8
+    while offset + 8 <= len(data):
+        chunk_len, chunk_type = struct.unpack(">I4s", data[offset : offset + 8])
+        chunk_end = offset + 8 + chunk_len
+        if chunk_end + 4 > len(data):
+            raise ValueError("truncated PNG chunk")
+        if chunk_type == b"IDAT":
+            idat_chunks.append(data[offset + 8 : chunk_end])
+        elif chunk_type == b"IEND":
+            break
+        offset = chunk_end + 4
+
+    if not idat_chunks:
+        raise ValueError("missing IDAT image data")
+
+    try:
+        raw = zlib.decompress(b"".join(idat_chunks))
+    except zlib.error as exc:
+        raise ValueError(f"failed to decompress IDAT stream: {exc}") from exc
+
+    if interlace != 0 or bit_depth not in (8, 16):
+        return width, height, bit_depth, color_type, None
+
+    bytes_per_channel = bit_depth // 8
+    bpp = 4 * bytes_per_channel
+    stride = width * bpp
+    expected_len = height * (1 + stride)
+    if len(raw) < expected_len:
+        raise ValueError(f"decompressed scanline data too short ({len(raw)} < {expected_len})")
+
+    prev = bytearray(stride)
+    has_transparency = False
+    for y in range(height):
+        row_start = y * (1 + stride)
+        filter_type = raw[row_start]
+        filt = raw[row_start + 1 : row_start + 1 + stride]
+        recon = bytearray(stride)
+
+        if filter_type == 0:
+            recon[:] = filt
+        elif filter_type == 1:
+            for i in range(stride):
+                left = recon[i - bpp] if i >= bpp else 0
+                recon[i] = (filt[i] + left) & 0xFF
+        elif filter_type == 2:
+            for i in range(stride):
+                recon[i] = (filt[i] + prev[i]) & 0xFF
+        elif filter_type == 3:
+            for i in range(stride):
+                left = recon[i - bpp] if i >= bpp else 0
+                recon[i] = (filt[i] + ((left + prev[i]) >> 1)) & 0xFF
+        elif filter_type == 4:
+            for i in range(stride):
+                left = recon[i - bpp] if i >= bpp else 0
+                up = prev[i]
+                up_left = prev[i - bpp] if i >= bpp else 0
+                recon[i] = (filt[i] + _paeth_predictor(left, up, up_left)) & 0xFF
+        else:
+            raise ValueError(f"unsupported PNG filter type {filter_type}")
+
+        if bit_depth == 8:
+            if any(a < 255 for a in recon[3::4]):
+                has_transparency = True
+                break
+        else:
+            if any(
+                recon[i] < 255 or recon[i + 1] < 255
+                for i in range(6, stride, 8)
+            ):
+                has_transparency = True
+                break
+        prev = recon
+
+    return width, height, bit_depth, color_type, has_transparency
+
+
+def check_catalog_metadata(errors: list[str], notices: list[str]) -> None:
+    """[NS8-CATALOG-1] Validate ui/public/metadata.json against NS8 Software Center schema."""
+    before = len(errors)
+    meta_path = REPO_ROOT / "ui" / "public" / "metadata.json"
+    if not meta_path.is_file():
+        errors.append("[NS8-CATALOG-1] Missing ui/public/metadata.json.")
+        return
+
+    try:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        errors.append(f"[NS8-CATALOG-1] Invalid JSON in ui/public/metadata.json: {exc}")
+        return
+
+    if not isinstance(meta, dict):
+        errors.append("[NS8-CATALOG-1] ui/public/metadata.json must be a JSON object.")
+        return
+
+    categories = meta.get("categories")
+    if not isinstance(categories, list) or not categories:
+        errors.append("[NS8-CATALOG-1] ui/public/metadata.json 'categories' must be a non-empty list.")
+    else:
+        invalid_cats = [c for c in categories if not isinstance(c, str) or c not in STANDARD_CATEGORIES]
+        if invalid_cats:
+            errors.append(
+                f"[NS8-CATALOG-1] Invalid NS8 catalog categories in ui/public/metadata.json: {invalid_cats} "
+                f"(allowed: {sorted(STANDARD_CATEGORIES)})."
+            )
+
+    description = meta.get("description")
+    if not isinstance(description, dict):
+        errors.append("[NS8-CATALOG-1] ui/public/metadata.json 'description' must be a dictionary of language codes.")
+    else:
+        valid_langs = [k for k, v in description.items() if isinstance(k, str) and isinstance(v, str) and v.strip()]
+        if len(valid_langs) < 2:
+            errors.append(
+                f"[NS8-CATALOG-1] ui/public/metadata.json 'description' must contain at least 2 languages (found {len(valid_langs)})."
+            )
+        en_desc = description.get("en")
+        if not isinstance(en_desc, str) or len(en_desc.strip()) < 60:
+            en_len = len(en_desc.strip()) if isinstance(en_desc, str) else 0
+            errors.append(
+                f"[NS8-CATALOG-1] ui/public/metadata.json 'description.en' must be at least 60 characters (found {en_len})."
+            )
+
+    docs = meta.get("docs")
+    if not isinstance(docs, dict):
+        errors.append("[NS8-CATALOG-1] ui/public/metadata.json 'docs' must be an object.")
+    else:
+        for req_key in ("documentation_url", "bug_url"):
+            val = docs.get(req_key)
+            if not isinstance(val, str) or not val.strip():
+                errors.append(
+                    f"[NS8-CATALOG-1] ui/public/metadata.json 'docs.{req_key}' must be a non-empty string."
+                )
+
+    if len(errors) == before:
+        notices.append("[OK] Verified ui/public/metadata.json catalog schema.")
+
+
+def check_catalog_shortcuts(errors: list[str], notices: list[str]) -> None:
+    """[NS8-CATALOG-2] Validate ui/public/shortcuts.json against NS8 Global Search schema."""
+    before = len(errors)
+    shortcuts_path = REPO_ROOT / "ui" / "public" / "shortcuts.json"
+    if not shortcuts_path.is_file():
+        errors.append("[NS8-CATALOG-2] Missing ui/public/shortcuts.json.")
+        return
+
+    try:
+        shortcuts = json.loads(shortcuts_path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        errors.append(f"[NS8-CATALOG-2] Invalid JSON in ui/public/shortcuts.json: {exc}")
+        return
+
+    if not isinstance(shortcuts, list) or not shortcuts:
+        errors.append("[NS8-CATALOG-2] ui/public/shortcuts.json must be a non-empty JSON list.")
+        return
+
+    for idx, entry in enumerate(shortcuts):
+        if not isinstance(entry, dict):
+            errors.append(f"[NS8-CATALOG-2] shortcuts.json[{idx}] must be a JSON object.")
+            continue
+
+        for forbidden_key in ("i18nKey", "keywords"):
+            if forbidden_key in entry:
+                errors.append(
+                    f"[NS8-CATALOG-2] shortcuts.json[{idx}] contains forbidden legacy key '{forbidden_key}'."
+                )
+
+        path_val = entry.get("path")
+        if not isinstance(path_val, str) or path_val.startswith("/"):
+            errors.append(
+                f"[NS8-CATALOG-2] shortcuts.json[{idx}].path must be a string not starting with '/' (got {path_val!r})."
+            )
+
+        for field in ("name", "description"):
+            val = entry.get(field)
+            if not isinstance(val, dict) or not isinstance(val.get("en"), str) or not val["en"].strip():
+                errors.append(
+                    f"[NS8-CATALOG-2] shortcuts.json[{idx}].{field} must be a dict containing a non-empty string 'en'."
+                )
+
+        tags = entry.get("tags")
+        if not isinstance(tags, dict) or "en" not in tags:
+            errors.append(f"[NS8-CATALOG-2] shortcuts.json[{idx}].tags must be a dict containing 'en'.")
+        else:
+            en_tags = tags["en"]
+            if (
+                not isinstance(en_tags, list)
+                or not en_tags
+                or not all(isinstance(t, str) and t.strip() for t in en_tags)
+            ):
+                errors.append(
+                    f"[NS8-CATALOG-2] shortcuts.json[{idx}].tags['en'] must be a non-empty list of strings."
+                )
+
+    if len(errors) == before:
+        notices.append(f"[OK] Verified {len(shortcuts)} entries in ui/public/shortcuts.json.")
+
+
+def check_app_icon_and_webpack_guard(errors: list[str], notices: list[str]) -> None:
+    """[NS8-CATALOG-3] Validate RGBA app icons, favicon.ico, and Webpack anti-inline guard."""
+    before = len(errors)
+    icon_paths = [
+        REPO_ROOT / "ui" / "public" / "logo.png",
+        REPO_ROOT / "ui" / "src" / "assets" / "module_default_logo.png",
+    ]
+    for icon_path in icon_paths:
+        rel = icon_path.relative_to(REPO_ROOT)
+        if not icon_path.is_file():
+            errors.append(f"[NS8-CATALOG-3] Missing required app icon: {rel}")
+            continue
+        try:
+            width, height, _bit_depth, color_type, has_transparency = _inspect_png_rgba(icon_path)
+        except ValueError as exc:
+            errors.append(f"[NS8-CATALOG-3] Invalid PNG in {rel}: {exc}")
+            continue
+
+        if width < 256 or height < 256:
+            errors.append(f"[NS8-CATALOG-3] {rel} must be at least 256x256 (got {width}x{height}).")
+        if color_type != 6:
+            errors.append(f"[NS8-CATALOG-3] {rel} must be RGBA color_type=6 (got {color_type}).")
+        elif has_transparency is False:
+            errors.append(
+                f"[NS8-CATALOG-3] {rel} is RGBA (color_type=6) but contains no transparent pixels (alpha < 255)."
+            )
+
+    favicon_path = REPO_ROOT / "ui" / "public" / "favicon.ico"
+    if not favicon_path.is_file() or favicon_path.stat().st_size == 0:
+        errors.append("[NS8-CATALOG-3] Missing or empty ui/public/favicon.ico.")
+    elif favicon_path.read_bytes()[:4] != b"\x00\x00\x01\x00":
+        errors.append("[NS8-CATALOG-3] ui/public/favicon.ico must have a valid ICO header (00 00 01 00).")
+
+    vue_config = REPO_ROOT / "ui" / "vue.config.js"
+    if not vue_config.is_file():
+        errors.append("[NS8-CATALOG-3] Missing ui/vue.config.js.")
+    else:
+        vc_text = vue_config.read_text(encoding="utf-8", errors="replace")
+        if "asset/resource" not in vc_text:
+            errors.append(
+                "[NS8-CATALOG-3] ui/vue.config.js must contain 'asset/resource' to prevent Webpack base64 inlining of logo PNGs."
+            )
+
+    if len(errors) == before:
+        notices.append("[OK] Verified RGBA app icons, favicon.ico, and Webpack asset/resource guard.")
+
+
+def check_license_file(errors: list[str]) -> None:
+    """[NS8-CATALOG-4] Validate full verbatim GNU GPL v3.0 LICENSE file."""
+    license_path = REPO_ROOT / "LICENSE"
+    if not license_path.is_file():
+        errors.append("[NS8-CATALOG-4] Missing repository LICENSE file.")
+        return
+    text = license_path.read_text(encoding="utf-8", errors="replace")
+    line_count = len(text.splitlines())
+    if line_count < 600:
+        errors.append(
+            f"[NS8-CATALOG-4] LICENSE appears truncated ({line_count} lines; expected >= 600 lines for full GNU GPL v3.0)."
+        )
+    if "GNU GENERAL PUBLIC LICENSE" not in text:
+        errors.append("[NS8-CATALOG-4] LICENSE missing 'GNU GENERAL PUBLIC LICENSE' header.")
+    if "END OF TERMS AND CONDITIONS" not in text:
+        errors.append("[NS8-CATALOG-4] LICENSE missing 'END OF TERMS AND CONDITIONS' footer marker.")
+
+
 def main() -> int:
     errors: list[str] = []
     notices: list[str] = []
@@ -363,6 +672,10 @@ def main() -> int:
     check_lf_line_endings(errors)
     check_ui_rules(errors, notices)
     check_no_reserved_vpn_image_id(errors)
+    check_catalog_metadata(errors, notices)
+    check_catalog_shortcuts(errors, notices)
+    check_app_icon_and_webpack_guard(errors, notices)
+    check_license_file(errors)
 
     for note in notices:
         print(note)
@@ -373,7 +686,7 @@ def main() -> int:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    print("NS8 Rule Audit PASSED: all rootful module, systemd, env, LF, and UI rules verified.")
+    print("NS8 Rule Audit PASSED: all rootful module, systemd, env, LF, UI, catalog, icon, and license rules verified.")
     return 0
 
 

@@ -54,6 +54,8 @@ STATIC_MEDIA_TYPES = {
     ".js": "application/javascript; charset=utf-8",
     ".svg": "image/svg+xml",
     ".json": "application/json; charset=utf-8",
+    ".ico": "image/x-icon",
+    ".png": "image/png",
 }
 
 
@@ -232,6 +234,15 @@ def create_portal_app(service: VPNControllerService) -> FastAPI:
             "<!doctype html><html><head><meta charset='utf-8'><title>VPN Portal</title></head>"
             "<body><h1>NS8 VPN Portal</h1></body></html>"
         )
+
+    @app.get("/favicon.ico", include_in_schema=False, response_model=None)
+    async def portal_favicon(request: Request) -> Response:
+        svc: VPNControllerService = request.app.state.service
+        _require_portal_enabled(svc)
+        favicon_path = PORTAL_STATIC_DIR / "favicon.ico"
+        if not favicon_path.is_file():
+            raise HTTPException(status_code=404, detail="Favicon not found")
+        return FileResponse(favicon_path, media_type="image/x-icon")
 
     @app.get("/static/{asset_path:path}", response_model=None)
     async def portal_static_asset(asset_path: str, request: Request) -> Response:
