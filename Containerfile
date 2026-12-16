@@ -1,7 +1,7 @@
 #
 # Stage 1: Build NS8 Cockpit Admin UI (Vue 2 + Carbon)
 #
-FROM docker.io/library/node:20-alpine AS ui-builder
+FROM docker.io/library/node:25-alpine AS ui-builder
 
 WORKDIR /app
 
